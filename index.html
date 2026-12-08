@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圣诞礼物小助手 🎄</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f5132; color: #fff; min-height: 100vh; padding: 24px 16px 48px; }
+  .card { max-width: 640px; margin: 0 auto; background: #fff; color: #222; border-radius: 20px; padding: 28px 24px; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  h1 { font-size: 28px; text-align: center; }
+  p.sub { text-align: center; color: #666; margin: 8px 0 24px; font-size: 14px; }
+  label { display: block; font-weight: 600; margin: 18px 0 8px; }
+  select, input[type="number"] { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1.5px solid #ddd; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; background: #fff; }
+  .chip.on { background: #c62828; color: #fff; border-color: #c62828; }
+  button.main { width: 100%; margin-top: 24px; padding: 14px; font-size: 17px; font-weight: 700; color: #fff; background: #c62828; border: none; border-radius: 12px; cursor: pointer; }
+  button.main:hover { background: #a81e1e; }
+  #result { margin-top: 24px; display: none; }
+  .gift { border: 1px solid #eee; border-left: 5px solid #0f5132; border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #fafafa; }
+  .gift b { font-size: 16px; }
+  .gift span.price { float: right; color: #c62828; font-weight: 700; }
+  .gift p { color: #555; font-size: 14px; margin-top: 6px; line-height: 1.6; }
+  button.copy { margin-top: 8px; padding: 10px 16px; border-radius: 10px; border: 1.5px solid #0f5132; background: #fff; color: #0f5132; font-weight: 600; cursor: pointer; }
+  .foot { text-align: center; color: rgba(255,255,255,.75); font-size: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎄 圣诞礼物小助手</h1>
+    <p class="sub">选对象、定预算，马上给你 3 个能直接买的礼物点子</p>
+
+    <label>送给谁？</label>
+    <select id="who">
+      <option value="朋友">朋友</option>
+      <option value="家人">家人</option>
+      <option value="伴侣">伴侣</option>
+      <option value="同事">同事</option>
+      <option value="孩子">孩子</option>
+    </select>
+
+    <label>预算（元）</label>
+    <input type="number" id="budget" value="200" min="20" max="2000" step="10">
+
+    <label>对方喜欢什么？（可多选）</label>
+    <div class="chips" id="tags">
+      <button type="button" class="chip on" data-tag="实用">实用</button>
+      <button type="button" class="chip" data-tag="美食">美食</button>
+      <button type="button" class="chip" data-tag="科技">科技</button>
+      <button type="button" class="chip" data-tag="文艺">文艺</button>
+      <button type="button" class="chip" data-tag="运动">运动</button>
+      <button type="button" class="chip" data-tag="可爱">可爱</button>
+    </div>
+
+    <button class="main" onclick="generate()">✨ 生成礼物清单</button>
+
+    <div id="result"></div>
+  </div>
+  <p class="foot">Merry Shipmas · 第一个 App · 单文件，无需登录、无需联网接口</p>
+
+<script>
+const GIFTS = [
+  { name: "保温杯 + 手写贺卡", price: 89, tags: ["实用"], who: ["朋友","家人","同事"], why: "天天能用上，冬天最实用，贺卡一写心意就满了。" },
+  { name: "圣诞限定巧克力礼盒", price: 128, tags: ["美食","可爱"], who: ["朋友","伴侣","同事"], why: "好看又好吃，送谁都不容易出错，拆开就是圣诞氛围。" },
+  { name: "暖手宝 / 暖宝宝礼盒", price: 69, tags: ["实用"], who: ["家人","朋友","伴侣"], why: "冬天刚需，价格不高但很贴心，适合怕冷的人。" },
+  { name: "机械键盘小摆件 / 键帽", price: 159, tags: ["科技"], who: ["朋友","同事"], why: "适合爱折腾电脑的朋友，小东西也能玩很久。" },
+  { name: "蓝牙小音箱", price: 199, tags: ["科技","实用"], who: ["朋友","伴侣","家人"], why: "放桌上听歌、看剧都方便，200 元内性价比很高。" },
+  { name: "手账本 + 钢笔套装", price: 149, tags: ["文艺"], who: ["朋友","伴侣","同事"], why: "适合爱写字、爱记录的人，仪式感直接拉满。" },
+  { name: "香薰蜡烛礼盒", price: 139, tags: ["文艺","可爱"], who: ["伴侣","朋友","家人"], why: "点上就是圣诞夜的味道，适合想营造氛围的礼物。" },
+  { name: "运动水杯 + 健身手环", price: 189, tags: ["运动","实用"], who: ["朋友","家人"], why: "适合爱运动的人，实用又能督促对方多动一动。" },
+  { name: "毛绒玩偶 / 圣诞公仔", price: 99, tags: ["可爱"], who: ["孩子","伴侣","朋友"], why: "可爱就是正义，拍照也好看，孩子和女朋友都喜欢。" },
+  { name: "咖啡豆 + 挂耳包礼盒", price: 118, tags: ["美食"], who: ["朋友","同事","家人"], why: "适合爱喝咖啡的人，每天早上都能想起你。" },
+  { name: "桌面加湿器", price: 129, tags: ["实用","科技"], who: ["同事","朋友","家人"], why: "冬天开空调屋里干，这个放工位上正合适。" },
+  { name: "拼图 / 桌游", price: 169, tags: ["文艺","可爱"], who: ["朋友","家人","孩子"], why: "圣诞聚会能直接拿出来玩，一群人一起玩才有意思。" }
+];
+
+document.querySelectorAll('.chip').forEach(btn => {
+  btn.addEventListener('click', () => btn.classList.toggle('on'));
+});
+
+function generate() {
+  const who = document.getElementById('who').value;
+  const budget = Number(document.getElementById('budget').value) || 200;
+  const tags = [...document.querySelectorAll('.chip.on')].map(b => b.dataset.tag);
+  let list = GIFTS.filter(g => g.price <= budget && g.who.includes(who));
+  if (tags.length) {
+    const scored = list.map(g => ({ ...g, score: g.tags.filter(t => tags.includes(t)).length }));
+    scored.sort((a, b) => b.score - a.score);
+    list = scored;
+  }
+  // 如果预算内可选的太少，放宽到预算 1.5 倍内再补一个
+  if (list.length < 3) {
+    const extra = GIFTS.filter(g => g.price > budget && g.price <= budget * 1.5 && g.who.includes(who) && !list.includes(g));
+    list = list.concat(extra);
+  }
+  const top = list.slice(0, 3);
+  const box = document.getElementById('result');
+  box.style.display = 'block';
+  if (!top.length) {
+    box.innerHTML = '<p>这个预算和对象暂时没有合适的，试试把预算调高一点～</p>';
+    return;
+  }
+  box.innerHTML = '<h2 style="margin-bottom:12px">🎁 给' + who + '的礼物（预算 ¥' + budget + '）</h2>' +
+    top.map((g, i) => '<div class="gift"><b>' + (i + 1) + '. ' + g.name + '</b><span class="price">约 ¥' + g.price + '</span><p>' + g.why + '</p></div>').join('') +
+    '<button class="copy" onclick="copyList()">复制清单</button>';
+  window._list = top.map((g, i) => (i + 1) + '. ' + g.name + '（约 ¥' + g.price + '）：' + g.why).join('\n');
+}
+
+function copyList() {
+  const text = '圣诞礼物清单\n' + (window._list || '');
+  navigator.clipboard.writeText(text).then(() => alert('已复制，去买吧 🎄'));
+}
+</script>
+</body>
+</html>
